@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portal do Aluno Gamificado</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+        :root {
+            --primaria: #004aad;
+            --secundaria: #f5f5f5;
+            --acento: #ffd700;
+            --texto: #333;
+            --evento-bg: #fff8db;
+            --evento-brd: #ffd04d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--secundaria);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Tela Login */
+        .login-screen {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        }
+
+        .background-animation {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .elemento {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            animation: flutuar linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes flutuar {
+            0% { transform: translateY(100vh) rotate(0deg); }
+            50% { transform: translateY(50vh) rotate(180deg); }
+            100% { transform: translateY(-50vh) rotate(360deg); }
+        }
+
+        .login-box {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            width: 360px;
+            text-align: center;
+            animation: popin 1s ease-out;
+        }
+
+        @keyframes popin {
+            0% { transform: scale(0.5) translateY(-50px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .login-box h1 { color: var(--primaria); margin-bottom: 10px; font-size: 1.6rem; }
+        .login-box p { margin-bottom: 20px; color: #555; }
+
+        input, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 1rem;
+        }
+
+        button { background: var(--primaria); color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { transform: scale(1.05); opacity: 0.9; }
+
+        /* Portal */
+        header {
+            display: none;
+            background: var(--primaria);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        header img { width: 40px; height: 40px; border-radius: 50%; background: white; padding: 5px; }
+
+        .container { display: flex; flex: 1; height: calc(100vh - 60px); }
+
+        aside { width: 220px; background: #fff; padding: 15px; border-right: 1px solid #ddd; display: none; overflow: auto; }
+        aside nav a { display: block; margin: 8px 0; text-decoration: none; color: var(--texto); font-weight: bold; }
+        aside nav a:hover { color: var(--primaria); }
+
+        main { flex: 1; padding: 20px; display: none; overflow: auto; }
+        main section { display: none; }
+        main section.active { display: block; }
+
+        .card { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
+
+        /* Tabelas */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background: #eee; }
+
+        /* Calendário */
+        .mes-card { border-left: 4px solid var(--primaria); }
+        .mes-card h2 { margin-bottom: 8px; }
+        .cal-dia.evento { background: var(--evento-bg); border: 1px solid var(--evento-brd); position: relative; }
+        .cal-dia.evento::after { content: '•'; position: absolute; right: 6px; top: 4px; font-weight: bold; }
+        .legenda { display: flex; gap: 10px; align-items: center; font-size: 0.9rem; color: #555; }
+        .legenda span { display: inline-block; width: 14px; height: 14px; background: var(--evento-bg); border: 1px solid var(--evento-brd); margin-right: 6px; }
+
+        /* Área de testes */
+        #testes { font-size: 0.9rem; }
+        #testes .ok { color: #2e7d32; }
+        #testes .fail { color: #c62828; }
+        details summary { cursor: pointer; }
+    </style>
+</head>
+
+<body>
+    <!-- Login -->
+    <div class="login-screen" id="telaLogin">
+        <div class="background-animation" id="bgAnimation"></div>
+        <div class="login-box">
+            <h1>ALUNO CETI - CURSO TECNICO EM DESENVOLVIMENTO DE SISTEMAS</h1>
+            <img src="https://github.com/joseanrodrigues22/SITE-CETI-JOB/blob/main/JOB.jpeg?raw=true" alt="Logo CETI Job de Macedo Brito" style="width: 100px; height: 100px; margin-bottom: 20px;" />
+            <p>Faça login e explore seu portal educacional!</p>
+            <form onsubmit="validarLogin(event)">
+                <input type="text" id="credencial" placeholder="DIGITE SEU RA" required />
+                <button type="submit">Entrar</button>
+            </form>
+            <p id="loginMsg" style="margin-top:10px;font-weight:bold;"></p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="cabecalho">
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Aluno" />
+        <h1 id="nomeAluno">Portal do Aluno</h1>
+    </header>
+
+    <!-- Container Portal -->
+    <div class="container">
+        <aside>
+            <h2>Menu</h2>
+            <nav>
+                <a href="#" data-section="sobreAluno">Sobre o Aluno</a>
+                <a href="#" data-section="notificacoes">Notificações</a>
+                <a href="#" data-section="boletim">Boletim</a>
+                <a href="#" data-section="Componentes da Disciplina">Componentes</a>
+                <a href="#" data-section="calendario">Calendário Anual</a>
+            </nav>
+        </aside>
+        <main>
+            <!-- Sobre o Aluno -->
+            <section id="sobreAluno">
+                <h1>Sobre o Aluno</h1>
+                <div class="card" id="infoAluno">
+                    <p>Nome: <span id="alunoNome"></span></p>
+                    <p>RA: <span id="alunoRA"></span></p>
+                    <p>Curso: Técnico em Desenvolvimento de Sistemas</p>
+                </div>
+            </section>
+
+            <!-- Boletim -->
+            <section id="boletim">
+                <h1>Boletim de Notas</h1>
+                <table id="tabelaNotas">
+                    <thead>
+                        <tr>
+                            <th>Disciplina</th>
+                            <th>1º Bimestre</th>
+                            <th>2º Bimestre</th>
+                            <th>3º Bimestre</th>
+                            <th>Média</th>
+                            <th>Desempenho</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+
+            <!-- Componentes -->
+            <section id="componentes">
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>PENSAMENTO COMPUTACIONAL</h1>
+                <div class="card">Em breve: conteúdos, planos de aula e materiais.</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+                <h1>MENTORIA TEC</h1>
+                <div class="card">Ementa: .</div>
+            </section>
+
+            <!-- Calendário Anual -->
+            <section id="calendario">
+                <h1>Calendário Escolar 2025</h1>
+                <div class="card legenda"><span></span> Dias com eventos/feriados</div>
+                <div id="calendariosContainer"></div>
+
+                <div class="card" style="margin-top:16px;">
+                    <h2>Eventos e Feriados</h2>
+                    <table>
+                        <thead>
+                            <tr><th>Mês</th><th>Eventos / Feriados</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Janeiro</td><td>Recesso Escolar</td></tr>
+                            <tr><td>Fevereiro</td><td>Volta às Aulas - 05/02</td></tr>
+                            <tr><td>Março</td><td>Provas do 1º Bimestre</td></tr>
+                            <tr><td>Abril</td><td>Feriado - 21/04 (Tiradentes)</td></tr>
+                            <tr><td>Maio</td><td>Reunião de Pais - 15/05</td></tr>
+                            <tr><td>Junho</td><td>Festas Juninas</td></tr>
+                            <tr><td>Julho</td><td>Férias - 01 a 31/07</td></tr>
+                            <tr><td>Agosto</td><td>Volta às Aulas - 01/08</td></tr>
+                            <tr><td>Setembro</td><td>Desfile Cívico - 07/09</td></tr>
+                            <tr><td>Outubro</td><td>Semana da Criança</td></tr>
+                            <tr><td>Novembro</td><td>Provas Finais</td></tr>
+                            <tr><td>Dezembro</td><td>Encerramento do Ano Letivo</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Área de Testes -->
+                <details class="card" id="testes">
+                    <summary>Dev/Testes ▶ Clique para rodar</summary>
+                    <button onclick="rodarTestes()">Rodar testes</button>
+                    <div id="saidaTestes" style="margin-top:10px;"></div>
+                </details>
+            </section>
+
+            <!-- Projetos -->
+            <section id="projetos">
+                <h1>Projetos</h1>
+                <div class="card"><strong>Robótica Sustentável:</strong> Robôs com sucata eletrônica.</div>
+                <div class="card"><strong>Feira de Ciências 2025:</strong> Experimentos e apresentações.</div>
+            </section>
+
+            <!-- Notificações -->
+            <section id="notificacoes">
+                <h1>Notificações</h1>
+                <div class="card">Aulas suspensas dia 25/08.</div>
+                <img src="https://cdn-icons-png.flaticon.com/512/1828/1828665.png" alt="Notificação" style="width:60px;display:block;margin:10px auto;" />
+                <div class="card">Entrega de trabalhos de Ciências até sexta-feira.</div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // ===== Fundo animado =====
+        (function initBg() {
+            const bg = document.getElementById('bgAnimation');
+            const imgs = [
+                'https://cdn-icons-png.flaticon.com/512/181/181549.png',
+                'https://cdn-icons-png.flaticon.com/512/180/180706.png',
+                'https://cdn-icons-png.flaticon.com/512/2910/2910765.png'
+            ];
+            for (let i = 0; i < 20; i++) {
+                const e = document.createElement('div');
+                e.classList.add('elemento');
+                e.style.left = Math.random() * 100 + 'vw';
+                e.style.width = 30 + Math.random() * 30 + 'px';
+                e.style.height = e.style.width;
+                e.style.animationDuration = 5 + Math.random() * 5 + 's';
+                e.style.backgroundImage = `url(${imgs[Math.floor(Math.random() * imgs.length)]})`;
+                bg.appendChild(e);
+            }
+        })();
+
+        // ===== Navegação =====
+        const links = document.querySelectorAll('aside nav a');
+        const sections = document.querySelectorAll('main section');
+        const aliasSecoes = { 'Componentes da Disciplina': 'componentes' };
+
+        function ativarSecao(id) {
+            sections.forEach(sec => sec.classList.remove('active'));
+            const secTarget = document.getElementById(id);
+            if (secTarget) secTarget.classList.add('active');
+        }
+
+        links.forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                const raw = link.getAttribute('data-section');
+                const target = aliasSecoes[raw] || raw;
+                ativarSecao(target);
+            });
+        });
+
+        // ===== Dados de alunos =====
+        const alunos = [
+            {
+                nome: "Marieli dos Santos Fortes",
+                ra: "12345",
+                notas: [
+                    { disc: "Mentoria Tec", b1: 8, b2: 7.5, b3: 5 },
+                    { disc: "Pensamento Computacional", b1: 9, b2: 8.5, b3: 9 },
+                    { disc: "Fundamentos e Tecnologia da Informação", b1: 7.5, b2: 8, b3: 7 },
+                    { disc: "Arquitetura de Computadores", b1: 7.5, b2: 8, b3: 7 }
+                ]
+            },
+            {
+                nome: "Professor Josean Rodrigues",
+                ra: "06769552310",
+                notas: [
+                    { disc: "Mentoria Tec", b1: 8, b2: 7.5, b3: 5 },
+                    { disc: "Pensamento Computacional", b1: 9, b2: 8.5, b3: 9 },
+                    { disc: "Fundamentos e Tecnologia da Informação", b1: 7.5, b2: 8, b3: 7 },
+                    { disc: "Arquitetura de Computadores", b1: 7.5, b2: 8, b3: 7 }
+                ]
+            },
+            {
+                nome: "Hyanna Emanuellu",
+                ra: "548745445",
+                notas: [
+                    { disc: "Mentoria Tec", b1: 9, b2: 8, b3: 7 },
+                    { disc: "Pensamento Computacional", b1: 6, b2: 7, b3: 8 },
+                    { disc: "Fundamentos e Tecnologia da Informação", b1: 7, b2: 7.5, b3: 8 },
+                    { disc: "Arquitetura de Computadores", b1: 8, b2: 8.5, b3: 9 }
+                ]
+            },
+            {
+                nome: "PEDRO HENRIQUE",
+                ra: "010203",
+                notas: [
+                    { disc: "Mentoria Tec", b1: 9, b2: 8, b3: 7 },
+                    { disc: "Pensamento Computacional", b1: 6, b2: 7, b3: 8 },
+                    { disc: "Fundamentos e Tecnologia da Informação", b1: 7, b2: 7.5, b3: 8 },
+                    { disc: "Arquitetura de Computadores", b1: 8, b2: 8.5, b3: 9 }
+                ]
+            }
+        ];
+
+        let alunoLogado = null;
+
+        function encontrarAluno(credencial) {
+            return alunos.find(a => a.ra === credencial || a.cpf === credencial);
+        }
+
+        function validarLogin(event) {
+            event.preventDefault();
+            const c = document.getElementById('credencial').value.trim();
+            const msg = document.getElementById('loginMsg');
+
+            alunoLogado = encontrarAluno(c);
+
+            if (alunoLogado) {
+                document.getElementById('telaLogin').style.display = 'none';
+                document.querySelector('aside').style.display = 'block';
+                document.querySelector('main').style.display = 'block';
+                const cab = document.getElementById('cabecalho');
+                cab.style.display = 'flex';
+                document.getElementById('nomeAluno').innerText = `Bem-vindo(a), ${alunoLogado.nome}`;
+                carregarNotas();
+                // Atualiza "Sobre o Aluno"
+                document.getElementById('alunoNome').innerText = alunoLogado.nome;
+                document.getElementById('alunoRA').innerText = alunoLogado.ra || 'Não informado';
+                ativarSecao('sobreAluno'); // seção inicial
+            } else {
+                msg.style.color = 'red';
+                msg.innerText = 'Credencial inválida!';
+            }
+        }
+
+        function carregarNotas() {
+            const tabela = document.getElementById('tabelaNotas').querySelector('tbody');
+            tabela.innerHTML = '';
+            alunoLogado.notas.forEach(n => {
+                const media = ((n.b1 + n.b2 + n.b3) / 3).toFixed(1);
+                let cor = '', badge = '';
+                const m = parseFloat(media);
+                if (m >= 9) { cor = '#4caf50'; badge = '🏅 Ouro'; }
+                else if (m >= 7) { cor = '#ffeb3b'; badge = '🥈 Prata'; }
+                else if (m >= 5) { cor = '#ff9800'; badge = '🥉 Bronze'; }
+                else { cor = '#f44336'; badge = '⚠️'; }
+                const barra = `<div style="background:#ddd;border-radius:10px;width:100%;height:15px;">
+                    <div style="width:${m * 10}%;background:${cor};height:100%;border-radius:10px;"></div>
+                </div>`;
+                tabela.innerHTML += `<tr>
+                    <td>${n.disc}</td>
+                    <td>${n.b1}</td>
+                    <td>${n.b2}</td>
+                    <td>${n.b3}</td>
+                    <td>${media}</td>
+                    <td title="${badge}">${barra}</td>
+                </tr>`;
+            });
+        }
+
+        // ===== Calendário Anual (2025) =====
+        const ANO = 2025;
+        const NOMES_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+        const NOMES_DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+        const eventosPorData = {
+            '2025-02-05': 'Volta às Aulas',
+            '2025-04-21': 'Tiradentes (feriado)',
+            '2025-07-01': 'Início das Férias',
+            '2025-07-31': 'Fim das Férias',
+            '2025-09-07': 'Desfile Cívico',
+            '2025-03-20': 'Provas 1º Bimestre (início)',
+            '2025-03-27': 'Provas 1º Bimestre (fim)'
+        };
+
+        function pad2(n) { return n.toString().padStart(2, '0'); }
+        function diasNoMes(ano, mesIndex0) { return new Date(ano, mesIndex0 + 1, 0).getDate(); }
+
+        function criarCalendarioMes(ano, mesIndex0) {
+            const totalDias = diasNoMes(ano, mesIndex0);
+            const primeiroDiaSemana = new Date(ano, mesIndex0, 1).getDay(); // 0=Dom
+
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            const trh = document.createElement('tr');
+            NOMES_DIAS.forEach(d => {
+                const th = document.createElement('th'); th.textContent = d; trh.appendChild(th);
+            });
+            thead.appendChild(trh);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            let tr = document.createElement('tr');
+
+            for (let i = 0; i < primeiroDiaSemana; i++) {
+                const td = document.createElement('td'); td.className = 'cal-dia'; tr.appendChild(td);
+            }
+
+            for (let dia = 1; dia <= totalDias; dia++) {
+                if ((primeiroDiaSemana + dia - 1) % 7 === 0 && (primeiroDiaSemana + dia - 1) !== 0) {
+                    tbody.appendChild(tr); tr = document.createElement('tr');
+                }
+                const td = document.createElement('td');
+                td.textContent = dia;
+                td.className = 'cal-dia';
+                const chave = `${ano}-${pad2(mesIndex0 + 1)}-${pad2(dia)}`;
+                if (eventosPorData[chave]) {
+                    td.classList.add('evento');
+                    td.title = eventosPorData[chave];
+                }
+                tr.appendChild(td);
+            }
+
+            const usados = (primeiroDiaSemana + totalDias) % 7;
+            if (usados !== 0) {
+                for (let i = usados; i < 7; i++) {
+                    const td = document.createElement('td'); td.className = 'cal-dia'; tr.appendChild(td);
+                }
+            }
+            tbody.appendChild(tr);
+            table.appendChild(tbody);
+            return table;
+        }
+
+        function criarCalendarioAnual(ano, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            for (let m = 0; m < 12; m++) {
+                const card = document.createElement('div');
+                card.className = 'card mes-card';
+                const h2 = document.createElement('h2');
+                h2.textContent = `${NOMES_MESES[m]} ${ano}`;
+                card.appendChild(h2);
+                card.appendChild(criarCalendarioMes(ano, m));
+                container.appendChild(card);
+            }
+        }
+
+        criarCalendarioAnual(ANO, 'calendariosContainer');
+
+        function rodarTestes() {
+            const out = document.getElementById('saidaTestes');
+            const logs = [];
+            function log(ok, msg) { logs.push(`<div class="${ok ? 'ok' : 'fail'}">${ok ? '✔' : '✖'} ${msg}</div>`); }
+
+            try { log(typeof validarLogin === 'function', 'validarLogin está definida'); } catch(e) { log(false, 'validarLogin não acessível'); }
+            log(encontrarAluno('12345')?.nome === 'Marieli dos Santos Fortes', 'Busca por RA funciona (Marieli)');
+            log(encontrarAluno('548745445')?.nome === 'Hyanna Emanuellu', 'Busca por RA funciona (Hyanna)');
+            log(encontrarAluno('invalido') === undefined, 'Busca com credencial inválida retorna undefined');
+
+            log(diasNoMes(2025, 1) === 28, 'Fevereiro/2025 tem 28 dias');
+            log(diasNoMes(2024, 1) === 29, 'Fevereiro/2024 (bissexto) tem 29 dias');
+
+            const mesesGerados = document.querySelectorAll('#calendariosContainer .mes-card').length;
+            log(mesesGerados === 12, 'Foram gerados 12 meses no calendário');
+
+            out.innerHTML = logs.join('');
+        }
+    </script>
+</body>
+
+</html>
